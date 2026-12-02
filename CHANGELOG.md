@@ -11,6 +11,40 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [2.9.0] — 2026-12-02
+
+Phase 4.3 (printable report), WordPress 7.2 readiness, a test suite with CI — and two important Safe Mode fixes found by this release's reviews.
+
+### Added
+- **Report tab** (`Report` class): client-ready report for the last 7/30/90 days — summary with overall status, recommended actions, detected conflicts, error counts per type and source (never log text), health scan, slow/heavy plugins and plugin changes. White label: agency name, logo from the media library, accent colour, footer (`tahcd_report_branding`). *Print / Save as PDF* with a print stylesheet that hides all admin chrome — no PDF library.
+- **Agency site table:** search by name or URL, "needs attention" filter, "last OK" time for sites with problems.
+- **Tests in the repository:** `tests/unit/run.php` (stub-based, 100 checks) and `tests/integration/` (runs inside real WordPress via WordPress Playground: every tab, REST endpoint, alerts, unsubscribe, report, encryption via sodium_compat, deactivation/uninstall, and a multi-request Safe Mode end-to-end test). GitHub Actions (`tests.yml`, read-only, SHA-pinned): lint + unit tests on PHP 7.4–8.4, integration on WordPress 5.8/PHP 7.4, 6.9/PHP 8.1, latest/PHP 8.3 and beta/PHP 8.4. Test dependencies locked (`package-lock.json`, `npm ci --ignore-scripts`).
+
+### Compatibility
+- Tested on WordPress 7.2 RC4 (PHP 8.3, 8.4, 8.5), 7.1, 6.9 and 5.8 (PHP 7.4): zero PHP notices from plugin code.
+- `dashicons` declared as a dependency of the admin stylesheet (WordPress 7.2 replaced core menu Dashicons with inline SVG); `$(fn)` instead of `$(document).ready` (jQuery Migrate 3.6 / future jQuery 4).
+
+### Fixed
+- **Safe Mode never took effect on single sites.** `pre_option_active_plugins` was registered when this plugin loaded, but WordPress reads `active_plugins` once *before* loading normal plugins, so "disabled" plugins kept running. Safe Mode now installs a must-use loader (`wp-content/mu-plugins/tahcd-safe-mode-loader.php`, written via WP_Filesystem with the direct method only) that registers the filter in time; it is removed when no admin uses Safe Mode, on logout, on expiry, on plugin deactivation and on uninstall. Enabling fails with a clear message when the folder is not writable.
+- **Plugin (de)activation during Safe Mode deactivated the test-disabled plugins for everyone** — core saved the filtered list. `pre_update_option_active_plugins` now re-adds them.
+- Safe Mode read `active_plugins` from a separate object-cache entry that went stale with persistent caches; it now reads the autoload cache. The Safe Mode list, Wizard, Dashboard, Health Scan, Interaction Map and Report use the real (unfiltered) plugin list.
+- Safe Mode tokens expire server-side after 8 hours, are cleared on logout and when the user loses `manage_options`, are found for super admins on multisite (`blog_id => 0`), and are ignored on `wp-login.php`.
+- A plugin hidden by Safe Mode could be uninstalled/deleted from the Plugins screen (core treated it as inactive) while still live for visitors; this is now blocked until Safe Mode is stopped. Plugin changes during Safe Mode keep the stored plugin order intact. The hidden-plugin list is tracked per site, so `switch_to_blog()` cannot leak it into another site.
+- Dates were shown in UTC on many screens (`date_i18n()` with a Unix timestamp); all now use `wp_date()` (site timezone).
+- Cron Monitor "Run Now" fired the hook without arguments; it now runs the exact event (hook + argument signature) with `do_action_ref_array()`.
+- Error log: relative `error_log` settings are resolved against both the site root and `wp-admin/`; a custom `WP_DEBUG_LOG` path is used for reading and clearing.
+- Report: conflicts limited to the chosen period; a note when error counts hit the 500-entry read limit; "last OK" only counts the OK state.
+
+### Performance
+- AJAX monitor attaches its `all` listener only to AJAX requests (it ran on every hook of every page) and registers one shutdown callback per request; REST timing ignores embedded/preloaded sub-requests.
+
+### Security
+- Multisite: conflict scores count errors from the network-wide log, so the Conflict Scanner tab, the dashboard culprit banner, Wizard suspects and Report conflicts are limited to network administrators.
+- Multisite: Safe Mode sessions are network-wide, so Safe Mode is limited to network administrators (also enforced inside the early filter with `is_super_admin()`).
+- Report branding: colour trimmed and validated with `sanitize_hex_color`, logo must be an image the user can read (`read_post`), all output escaped.
+
+---
+
 ## [2.8.0] — 2026-11-10
 
 Phase 4 continued: hub alerts, digests, webhooks and private unsubscribe.
@@ -349,7 +383,8 @@ Phase 4 — Agency Edition (4.1 Multi-site Dashboard, 4.2 Email Alerts, 4.4 API 
 
 ---
 
-[Unreleased]: https://github.com/Tahhan-nl/Tahhan-Conflict-Detective/compare/v2.8.0...HEAD
+[Unreleased]: https://github.com/Tahhan-nl/Tahhan-Conflict-Detective/compare/v2.9.0...HEAD
+[2.9.0]: https://github.com/Tahhan-nl/Tahhan-Conflict-Detective/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/Tahhan-nl/Tahhan-Conflict-Detective/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/Tahhan-nl/Tahhan-Conflict-Detective/compare/v2.6.6...v2.7.0
 [2.6.6]: https://github.com/Tahhan-nl/Tahhan-Conflict-Detective/compare/v2.6.5...v2.6.6

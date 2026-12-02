@@ -2,7 +2,7 @@
 (function ($) {
 	'use strict';
 
-	$(document).ready(function () {
+	$(function () {
 
 		// ── Error log filter ─────────────────────────────────────────────────
 		$(document).on('click', '.pcd-filter-btn', function () {
@@ -161,14 +161,15 @@
 		// ── Phase 3: Cron Monitor — manually run a cron event ────────────────
 		$(document).on('click', '.tahcd-run-cron-btn', function () {
 			var $btn    = $(this);
-			var hook    = $btn.data('hook');
+			var hook    = $btn.attr('data-hook');
+			var sig     = $btn.attr('data-sig');
 			var $result = $('#tahcd-cron-run-result');
 
 			$btn.prop('disabled', true).text(tahcdData.running || 'Running…');
 
 			$.post(
 				tahcdData.ajaxUrl,
-				{ action: 'tahcd_run_cron_event', nonce: tahcdData.nonce, hook: hook },
+				{ action: 'tahcd_run_cron_event', nonce: tahcdData.nonce, hook: hook, sig: sig },
 				function (response) {
 					$btn.prop('disabled', false).text(tahcdData.runNow || 'Run Now');
 					if (response.success) {
@@ -357,6 +358,78 @@
 		$('#tahcd-alerts-test').on('click', function () {
 			agencyPost('tahcd_alerts_test', {}, $(this), function (data) {
 				agencyNotice('success', data.message);
+			});
+		});
+
+		// ── Agency: client-side search / status filter ──────────────────────
+		function filterSites() {
+			var q = ($('#tahcd-site-search').val() || '').toLowerCase().trim();
+			var state = $('#tahcd-site-state').val();
+			var shown = 0;
+			var $rows = $('.tahcd-site-row');
+			$rows.each(function () {
+				var $row = $(this);
+				var match = (! q || String($row.attr('data-search')).indexOf(q) !== -1) &&
+					(! state || $row.attr('data-state') === state);
+				$row.prop('hidden', ! match);
+				if (match) { shown++; }
+			});
+			$('#tahcd-site-count').text(q || state ? shown + ' / ' + $rows.length : '');
+		}
+		$('#tahcd-site-search').on('input', filterSites);
+		$('#tahcd-site-state').on('change', filterSites);
+
+		// ── Report: print + branding ────────────────────────────────────────
+		$('#tahcd-report-print').on('click', function () { window.print(); });
+
+		var logoFrame = null;
+		var $brand = $('#tahcd-report-branding');
+		$('#tahcd-logo-select').on('click', function () {
+			if (! window.wp || ! wp.media) { return; }
+			if (! logoFrame) {
+				logoFrame = wp.media({
+					title: tahcdData.chooseLogo,
+					button: { text: tahcdData.useLogo },
+					library: { type: 'image' },
+					multiple: false
+				});
+				logoFrame.on('select', function () {
+					var att = logoFrame.state().get('selection').first().toJSON();
+					var url = (att.sizes && att.sizes.medium) ? att.sizes.medium.url : att.url;
+					$brand.find('[name=logo_id]').val(att.id);
+					$brand.find('.tahcd-logo-preview').attr('src', url).prop('hidden', false);
+					$('#tahcd-logo-remove').prop('hidden', false);
+				});
+			}
+			logoFrame.open();
+		});
+		$('#tahcd-logo-remove').on('click', function () {
+			$brand.find('[name=logo_id]').val('0');
+			$brand.find('.tahcd-logo-preview').attr('src', '').prop('hidden', true);
+			$(this).prop('hidden', true);
+		});
+		$brand.on('submit', function (e) {
+			e.preventDefault();
+			var $btn = $brand.find('button[type=submit]');
+			var orig = $btn.text();
+			var $notice = $('#tahcd-report-notice');
+			$btn.prop('disabled', true).text(tahcdData.working);
+			$.post(tahcdData.ajaxUrl, {
+				action: 'tahcd_report_save',
+				nonce: tahcdData.nonce,
+				name: $brand.find('[name=name]').val(),
+				logo_id: $brand.find('[name=logo_id]').val(),
+				color: $brand.find('[name=color]').val(),
+				footer: $brand.find('[name=footer]').val()
+			}).done(function (response) {
+				var ok = response && response.success;
+				var msg = (response && response.data && response.data.message) || tahcdData.unknownError;
+				$notice.empty().append($('<div>').addClass('pcd-notice pcd-notice--' + (ok ? 'success' : 'error')).text(msg));
+				if (ok) { setTimeout(function () { window.location.reload(); }, 700); }
+			}).fail(function () {
+				$notice.empty().append($('<div>').addClass('pcd-notice pcd-notice--error').text(tahcdData.requestFailed));
+			}).always(function () {
+				$btn.prop('disabled', false).text(orig);
 			});
 		});
 

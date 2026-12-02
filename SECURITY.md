@@ -4,9 +4,9 @@
 
 | Version | Supported |
 |---------|-----------|
-| 2.8.x (latest) | ✅ Active support |
-| 2.7.x | ✅ Security fixes only |
-| < 2.7.0 | ❌ No longer supported |
+| 2.9.x (latest) | ✅ Active support |
+| 2.8.x | ✅ Security fixes only |
+| < 2.8.0 | ❌ No longer supported |
 
 ## Reporting a Vulnerability
 
@@ -39,6 +39,9 @@ You will be credited in the release notes (unless you prefer to remain anonymous
 - Cookie is `HttpOnly`, `SameSite=Strict`, and `Secure` on HTTPS sites.
 - Token is verified server-side on every request — the cookie value alone cannot be forged.
 - Visitors are never affected; only the admin session that started Safe Mode is impacted.
+- Since 2.9.0 a must-use loader (`wp-content/mu-plugins/tahcd-safe-mode-loader.php`) registers the filter before WordPress loads plugins. Its content is fixed (only the plugin's own path is embedded via `var_export`), it is written with WP_Filesystem's direct method only, and it is deleted when no admin has an unexpired Safe Mode session, on logout, on plugin deactivation and on uninstall.
+- Tokens expire server-side after 8 hours, are cleared on logout and when the user loses `manage_options`, and Safe Mode never applies on `wp-login.php`.
+- Plugin changes made during Safe Mode never persist the filtered list (`pre_update_option_active_plugins`).
 
 ### Database queries
 - All queries use `$wpdb->prepare()` combined with `$wpdb->esc_like()` where needed.

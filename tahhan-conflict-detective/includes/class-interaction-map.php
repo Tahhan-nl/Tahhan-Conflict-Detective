@@ -143,7 +143,7 @@ final class Interaction_Map {
 		}
 
 		$all_plugins    = get_plugins();
-		$active_plugins = (array) get_option( 'active_plugins', array() );
+		$active_plugins = Safe_Mode::raw_active_plugins();
 		$ecosystems     = array();
 		$standalone     = array();
 

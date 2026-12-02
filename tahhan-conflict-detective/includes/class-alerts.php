@@ -400,7 +400,7 @@ final class Alerts {
 					break;
 				case 'key_expiring':
 					/* translators: 1: site name and URL, 2: expiry date */
-					$lines[] = sprintf( __( 'API KEY — the key for %1$s expires on %2$s. Generate a new one on that site and update it here.', 'tahhan-conflict-detective' ), $name, date_i18n( 'd-m-Y', (int) $event['detail'] ) );
+					$lines[] = sprintf( __( 'API KEY — the key for %1$s expires on %2$s. Generate a new one on that site and update it here.', 'tahhan-conflict-detective' ), $name, wp_date( 'd-m-Y', (int) $event['detail'] ) );
 					break;
 			}
 		}
@@ -991,7 +991,7 @@ final class Alerts {
 			$hook_state = get_option( self::WEBHOOK_STATUS_OPTION );
 			$hook_state = is_array( $hook_state ) ? $hook_state : array();
 			if ( ! empty( $hook_state['at'] ) ) {
-				echo '<p class="pcd-tip">' . esc_html__( 'Last delivery:', 'tahhan-conflict-detective' ) . ' ' . esc_html( date_i18n( 'd-m-Y H:i', (int) $hook_state['at'] ) ) . ' ';
+				echo '<p class="tahcd-hint">' . esc_html__( 'Last delivery:', 'tahhan-conflict-detective' ) . ' ' . esc_html( wp_date( 'd-m-Y H:i', (int) $hook_state['at'] ) ) . ' ';
 				if ( ! empty( $hook_state['ok'] ) ) {
 					echo '<span class="pcd-badge pcd-badge--ok">' . esc_html__( 'OK', 'tahhan-conflict-detective' ) . '</span>';
 				} else {

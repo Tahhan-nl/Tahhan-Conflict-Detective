@@ -29,7 +29,7 @@ final class Dashboard {
 	const PAGE_SLUG = 'tahhan-conflict-detective';
 
 	/** Tabs that expose network-wide data or outbound actions (see sensitive_cap()). */
-	const SENSITIVE_TABS = array( 'errors', 'agency' );
+	const SENSITIVE_TABS = array( 'errors', 'scanner', 'safe-mode', 'agency' );
 
 	/**
 	 * Capability for features that touch shared resources. On multisite the
@@ -39,6 +39,14 @@ final class Dashboard {
 	 */
 	public static function sensitive_cap(): string {
 		return is_multisite() ? 'manage_network_options' : 'manage_options';
+	}
+
+	/**
+	 * Whether the current user may see data derived from the error log —
+	 * including conflict scores, which count errors from the shared log.
+	 */
+	public static function can_view_logs(): bool {
+		return current_user_can( self::sensitive_cap() );
 	}
 
 	// -------------------------------------------------------------------------
@@ -73,7 +81,7 @@ final class Dashboard {
 			self::PAGE_SLUG,
 			__( 'Conflict Scanner', 'tahhan-conflict-detective' ),
 			__( 'Conflict Scanner', 'tahhan-conflict-detective' ),
-			'manage_options',
+			self::sensitive_cap(),
 			self::PAGE_SLUG . '&tab=scanner',
 			array( __CLASS__, 'render_page' )
 		);
@@ -118,7 +126,7 @@ final class Dashboard {
 			self::PAGE_SLUG,
 			__( 'Safe Mode', 'tahhan-conflict-detective' ),
 			__( 'Safe Mode', 'tahhan-conflict-detective' ),
-			'manage_options',
+			self::sensitive_cap(),
 			self::PAGE_SLUG . '&tab=safe-mode',
 			array( __CLASS__, 'render_page' )
 		);
@@ -161,6 +169,15 @@ final class Dashboard {
 
 		add_submenu_page(
 			self::PAGE_SLUG,
+			__( 'Report', 'tahhan-conflict-detective' ),
+			__( 'Report', 'tahhan-conflict-detective' ),
+			'manage_options',
+			self::PAGE_SLUG . '&tab=report',
+			array( __CLASS__, 'render_page' )
+		);
+
+		add_submenu_page(
+			self::PAGE_SLUG,
 			__( 'Agency', 'tahhan-conflict-detective' ),
 			__( 'Agency', 'tahhan-conflict-detective' ),
 			self::sensitive_cap(),
@@ -177,10 +194,12 @@ final class Dashboard {
 		$css_file = TAHCD_PLUGIN_DIR . 'admin/css/admin.css';
 		$js_file  = TAHCD_PLUGIN_DIR . 'admin/js/admin.js';
 
+		// Declared explicitly: WordPress 7.2 moved its own menu icons to inline SVG,
+		// and our pages rely on the Dashicons font for their icons.
 		wp_enqueue_style(
 			'tahcd-admin',
 			TAHCD_PLUGIN_URL . 'admin/css/admin.css',
-			array(),
+			array( 'dashicons' ),
 			file_exists( $css_file ) ? (string) filemtime( $css_file ) : TAHCD_VERSION
 		);
 
@@ -191,6 +210,11 @@ final class Dashboard {
 			file_exists( $js_file ) ? (string) filemtime( $js_file ) : TAHCD_VERSION,
 			true
 		);
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view parameter.
+		if ( isset( $_GET['tab'] ) && 'report' === sanitize_key( wp_unslash( $_GET['tab'] ) ) ) {
+			wp_enqueue_media();
+		}
 
 		wp_localize_script( 'tahcd-admin', 'tahcdData', array(
 			'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
@@ -223,6 +247,8 @@ final class Dashboard {
 			'confirmRemoveSite' => __( 'Remove this site from monitoring? Its stored API key will be deleted.', 'tahhan-conflict-detective' ),
 			'copyFailed'        => __( 'Copy failed — select the key and copy it manually.', 'tahhan-conflict-detective' ),
 			'copy'              => __( 'Copy',                'tahhan-conflict-detective' ),
+			'chooseLogo'        => __( 'Choose a logo',       'tahhan-conflict-detective' ),
+			'useLogo'           => __( 'Use this image',      'tahhan-conflict-detective' ),
 		) );
 	}
 
@@ -252,7 +278,7 @@ final class Dashboard {
 		$scanned_ts = strtotime( $results['scanned_at'] );
 		wp_send_json_success( array(
 			'issues'     => $results['issues_found'],
-			'scanned_at' => $scanned_ts ? date_i18n( 'd-m-Y H:i', $scanned_ts ) : '',
+			'scanned_at' => $scanned_ts ? wp_date( 'd-m-Y H:i', $scanned_ts ) : '',
 			'html'       => self::build_scan_results_html( $results ),
 		) );
 	}
@@ -265,7 +291,7 @@ final class Dashboard {
 			return;
 		}
 
-		$log_file = WP_CONTENT_DIR . '/debug.log';
+		$log_file = Error_Log::debug_log_path();
 
 		if ( ! file_exists( $log_file ) ) {
 			wp_send_json_error( array( 'message' => __( 'Log file not found.', 'tahhan-conflict-detective' ) ) );
@@ -314,6 +340,7 @@ final class Dashboard {
 			'cron'            => array( 'label' => __( 'Cron Monitor',    'tahhan-conflict-detective' ), 'icon' => 'dashicons-clock' ),
 			'ajax-monitor'    => array( 'label' => __( 'AJAX Monitor',    'tahhan-conflict-detective' ), 'icon' => 'dashicons-rest-api' ),
 			'interaction-map' => array( 'label' => __( 'Interaction Map', 'tahhan-conflict-detective' ), 'icon' => 'dashicons-networking' ),
+			'report'          => array( 'label' => __( 'Report',          'tahhan-conflict-detective' ), 'icon' => 'dashicons-media-document' ),
 			'agency'          => array( 'label' => __( 'Agency',          'tahhan-conflict-detective' ), 'icon' => 'dashicons-admin-multisite' ),
 		);
 
@@ -372,6 +399,7 @@ final class Dashboard {
 			case 'cron':            Cron_Monitor::render();         break;
 			case 'ajax-monitor':    Ajax_Monitor::render();         break;
 			case 'interaction-map': Interaction_Map::render();      break;
+			case 'report':          Report::render();               break;
 			case 'agency':          Agency::render();               break;
 			default:                self::render_dashboard();
 		}
@@ -399,14 +427,14 @@ final class Dashboard {
 		global $wp_version;
 
 		$all_plugins     = get_plugins();
-		$active_plugins  = (array) get_option( 'active_plugins', array() );
+		$active_plugins  = Safe_Mode::raw_active_plugins();
 		$theme           = wp_get_theme();
 		$can_view_logs   = current_user_can( self::sensitive_cap() );
 		$all_changes     = Change_History::get_recent( 500 );
 		$all_errors      = $can_view_logs ? Error_Log::get_entries( 500 ) : array();
 		$recent_changes  = array_slice( $all_changes, 0, 5 );
 		$error_entries   = array_slice( $all_errors, 0, 5 );
-		$culprit         = Health_Scan::get_likely_culprit();
+		$culprit         = $can_view_logs ? Health_Scan::get_likely_culprit() : null;
 		$last_scan       = Health_Scan::get_last_scan();
 
 		// --- Stats bar -------------------------------------------------------
@@ -460,7 +488,7 @@ final class Dashboard {
 				esc_html__( 'Last action:', 'tahhan-conflict-detective' ),
 				esc_html( self::action_label( $culprit['action'] ) ),
 				esc_html__( 'at', 'tahhan-conflict-detective' ),
-				esc_html( date_i18n( 'd-m-Y H:i', strtotime( $culprit['changed_at'] ) ?: 0 ) ),
+				esc_html( wp_date( 'd-m-Y H:i', strtotime( $culprit['changed_at'] ) ?: 0 ) ),
 				esc_html__( 'Most likely cause of recent errors.', 'tahhan-conflict-detective' )
 			);
 		}
@@ -525,7 +553,7 @@ final class Dashboard {
 					esc_html( $change->plugin_name ),
 					esc_attr( $change->action ),
 					esc_html( self::action_label( $change->action ) ),
-					esc_html( date_i18n( 'd-m-Y H:i', strtotime( $change->changed_at ) ) )
+					esc_html( wp_date( 'd-m-Y H:i', strtotime( $change->changed_at ) ) )
 				);
 			}
 			echo '</ul>';
@@ -748,7 +776,7 @@ final class Dashboard {
 				esc_html( $suspect['reason'] ),
 				esc_html__( 'Action', 'tahhan-conflict-detective' ),
 				esc_html( self::action_label( $suspect['action'] ) ),
-				esc_html( date_i18n( 'd-m-Y H:i', strtotime( $suspect['changed_at'] ) ?: 0 ) ),
+				esc_html( wp_date( 'd-m-Y H:i', strtotime( $suspect['changed_at'] ) ?: 0 ) ),
 				$suspect['error_count'] > 0
 					? '<span>' . esc_html( sprintf(
 						/* translators: %d: number of errors */
@@ -773,7 +801,7 @@ final class Dashboard {
 		$is_active      = Safe_Mode::is_active();
 		$disabled       = Safe_Mode::get_disabled_plugins();
 		$all_plugins    = get_plugins();
-		$active_plugins = (array) get_option( 'active_plugins', array() );
+		$active_plugins = Safe_Mode::raw_active_plugins();
 
 		if ( $is_active ) {
 			// ── Active state: amber banner + plugin list card ─────────────────────
@@ -947,7 +975,7 @@ final class Dashboard {
 					<td><span class="pcd-badge pcd-badge--action-%s">%s</span></td>
 					<td>%s</td>
 				</tr>',
-				esc_html( date_i18n( 'd-m-Y H:i:s', strtotime( isset( $change->changed_at ) ? $change->changed_at : '' ) ) ),
+				esc_html( wp_date( 'd-m-Y H:i:s', strtotime( isset( $change->changed_at ) ? $change->changed_at : '' ) ) ),
 				esc_html( isset( $change->plugin_name ) ? $change->plugin_name : '' ),
 				esc_attr( $action ),
 				esc_html( self::action_label( $action ) ),
@@ -982,7 +1010,7 @@ final class Dashboard {
 			printf(
 				'<p class="pcd-scan-meta" id="pcd-scan-meta">%s %s &nbsp;|&nbsp; <strong>%s</strong> %s</p>',
 				esc_html__( 'Last scan:', 'tahhan-conflict-detective' ),
-				esc_html( date_i18n( 'd-m-Y H:i', strtotime( $last_scan['scanned_at'] ) ) ),
+				esc_html( wp_date( 'd-m-Y H:i', strtotime( $last_scan['scanned_at'] ) ) ),
 				esc_html( (string) $last_scan['issues_found'] ),
 				/* translators: %d: number of issues */
 				esc_html( _n( 'issue found', 'issues found', $last_scan['issues_found'], 'tahhan-conflict-detective' ) )

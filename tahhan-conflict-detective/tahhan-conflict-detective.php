@@ -3,7 +3,7 @@
  * Plugin Name:       Tahhan Conflict Detective
  * Plugin URI:        https://github.com/Tahhan-nl/Tahhan-Conflict-Detective
  * Description:       Automatically detects which plugin, theme, or update broke your WordPress site — without manual trial and error.
- * Version:           2.8.0
+ * Version:           2.9.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            Tahhan
@@ -29,7 +29,7 @@ if ( defined( 'TAHCD_VERSION' ) ) {
 	return;
 }
 
-define( 'TAHCD_VERSION',     '2.8.0' );
+define( 'TAHCD_VERSION',     '2.9.0' );
 define( 'TAHCD_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 define( 'TAHCD_PLUGIN_URL',  plugin_dir_url( __FILE__ ) );
 define( 'TAHCD_PLUGIN_FILE', __FILE__ );
@@ -62,7 +62,10 @@ require_once TAHCD_PLUGIN_DIR . 'includes/class-change-history.php';
 require_once TAHCD_PLUGIN_DIR . 'includes/class-error-log.php';
 require_once TAHCD_PLUGIN_DIR . 'includes/class-health-scan.php';
 require_once TAHCD_PLUGIN_DIR . 'includes/class-conflict-scanner.php';
-require_once TAHCD_PLUGIN_DIR . 'includes/class-safe-mode.php';
+// May already be loaded by the Safe Mode must-use loader.
+if ( ! class_exists( 'TahhanConflictDetective\\Safe_Mode', false ) ) {
+	require_once TAHCD_PLUGIN_DIR . 'includes/class-safe-mode.php';
+}
 require_once TAHCD_PLUGIN_DIR . 'includes/class-wizard.php';
 require_once TAHCD_PLUGIN_DIR . 'includes/class-performance.php';
 require_once TAHCD_PLUGIN_DIR . 'includes/class-cron-monitor.php';
@@ -74,6 +77,7 @@ require_once TAHCD_PLUGIN_DIR . 'includes/class-api-keys.php';
 require_once TAHCD_PLUGIN_DIR . 'includes/class-rest-api.php';
 require_once TAHCD_PLUGIN_DIR . 'includes/class-alerts.php';
 require_once TAHCD_PLUGIN_DIR . 'includes/class-agency.php';
+require_once TAHCD_PLUGIN_DIR . 'includes/class-report.php';
 require_once TAHCD_PLUGIN_DIR . 'includes/class-dashboard.php';
 
 /**
@@ -116,6 +120,7 @@ final class Plugin {
 		Rest_Api::init();
 		Alerts::init();
 		Agency::init();
+		Report::init();
 
 		// Restores cron events after a deactivate/reactivate cycle and keeps
 		// them in sync with settings; admin-only so the front end pays nothing.

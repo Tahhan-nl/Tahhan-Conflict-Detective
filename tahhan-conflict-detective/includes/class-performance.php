@@ -292,6 +292,7 @@ final class Performance {
 
 		echo '<p class="pcd-scanner-intro">'
 			. esc_html__( 'Shows the estimated load-time, memory and database query cost of each active plugin during this page load. Data is refreshed every 5 minutes or on demand.', 'tahhan-conflict-detective' )
+			. ' ' . esc_html__( 'WordPress loads plugins in alphabetical order, so only plugins that load after Conflict Detective can be measured; plugins earlier in the alphabet are not listed.', 'tahhan-conflict-detective' )
 			. '</p>';
 
 		echo '<div id="tahcd-perf-table-wrap">';

@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "step": "runPHP", "code": "<?php $GLOBALS['tahcd_it_phase'] = 'enable'; require '/it/safe-mode.php';" },
+    { "step": "runPHP", "code": "<?php $GLOBALS['tahcd_it_phase'] = 'request'; require '/it/safe-mode.php';" },
+    { "step": "runPHP", "code": "<?php $GLOBALS['tahcd_it_phase'] = 'visitor'; require '/it/safe-mode.php';" },
+    { "step": "runPHP", "code": "<?php $GLOBALS['tahcd_it_phase'] = 'disable'; require '/it/safe-mode.php';" },
+    { "step": "runPHP", "code": "<?php ini_set('display_errors','0'); error_reporting(E_ALL); try { require '/it/integration.php'; } catch (\\Throwable $e) { file_put_contents('/it/out/result.txt', 'FATAL: ' . get_class($e) . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() . \"\\n\" . $e->getTraceAsString()); }" }
+  ]
+}

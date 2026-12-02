@@ -143,6 +143,9 @@ final class Database {
 	 * @return void
 	 */
 	public static function on_deactivate( $network_wide = false ): void {
+		// A deactivated plugin must not keep filtering plugins for anyone.
+		Safe_Mode::reset_all();
+
 		if ( $network_wide && is_multisite() ) {
 			foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $blog_id ) {
 				switch_to_blog( (int) $blog_id );
@@ -184,7 +187,7 @@ final class Database {
 
 		delete_option( self::OPTION_KEY );
 
-		foreach ( array( 'tahcd_api_key', 'tahcd_api_key_last_used', 'tahcd_alert_settings', 'tahcd_alert_state', 'tahcd_alert_webhook_status', 'tahcd_remote_sites', 'tahcd_remote_status', 'tahcd_agency_settings' ) as $option ) {
+		foreach ( array( 'tahcd_api_key', 'tahcd_api_key_last_used', 'tahcd_alert_settings', 'tahcd_alert_state', 'tahcd_alert_webhook_status', 'tahcd_remote_sites', 'tahcd_remote_status', 'tahcd_agency_settings', 'tahcd_report_branding' ) as $option ) {
 			delete_option( $option );
 		}
 
@@ -196,6 +199,7 @@ final class Database {
 		delete_transient( 'tahcd_status_cache' );
 		delete_transient( 'tahcd_alert_test_sent' );
 		delete_transient( 'tahcd_hub_alert_rate' );
+		delete_transient( 'tahcd_safe_mode_cleanup' );
 
 		// REST rate-limit counters: tahcd_rl_{md5(ip)}.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk transient cleanup on uninstall.
@@ -211,11 +215,17 @@ final class Database {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk user meta cleanup on uninstall; delete_metadata() requires a user ID.
 		$wpdb->query(
 			$wpdb->prepare(
-				"DELETE FROM `{$wpdb->usermeta}` WHERE `meta_key` IN (%s, %s)",
+				"DELETE FROM `{$wpdb->usermeta}` WHERE `meta_key` IN (%s, %s, %s)",
 				'_tahcd_safe_token',
+				'_tahcd_safe_expires',
 				'_tahcd_disabled_plugins'
 			)
 		);
+
+		// Safe Mode must-use loader (uninstall.php does not load the Safe_Mode class).
+		if ( defined( 'WPMU_PLUGIN_DIR' ) && file_exists( WPMU_PLUGIN_DIR . '/tahcd-safe-mode-loader.php' ) ) {
+			wp_delete_file( WPMU_PLUGIN_DIR . '/tahcd-safe-mode-loader.php' );
+		}
 
 		// Remove transient version keys written by Change_History.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bulk option cleanup on uninstall; no transient API equivalent.

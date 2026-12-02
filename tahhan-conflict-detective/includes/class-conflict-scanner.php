@@ -229,7 +229,7 @@ final class Conflict_Scanner {
 			__( '%1$s "%2$s" on %3$s.', 'tahhan-conflict-detective' ),
 			ucfirst( $change->action ),
 			$change->plugin_name,
-			date_i18n( 'd-m-Y H:i', strtotime( $change->changed_at ) ?: 0 )
+			wp_date( 'd-m-Y H:i', strtotime( $change->changed_at ) ?: 0 )
 		);
 
 		$parts[] = sprintf(
@@ -247,7 +247,7 @@ final class Conflict_Scanner {
 			$parts[] = sprintf(
 				/* translators: formatted time */
 				__( 'First error appeared at %s — within the timeline window.', 'tahhan-conflict-detective' ),
-				date_i18n( 'H:i', $first_error_ts )
+				wp_date( 'H:i', $first_error_ts )
 			);
 		}
 

@@ -54,3 +54,8 @@ debug.log
 .phpcs-cache
 .php_cs.cache
 .php-cs-fixer.cache
+
+# ── Tests ──────────────────────────────────────────────────────────────────────
+tests/integration/out/
+tests/integration/node_modules/
+!tests/integration/package-lock.json

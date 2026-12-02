@@ -146,7 +146,8 @@ final class Wizard {
 			esc_html( self::symptoms()[ $symptom ] ?? $symptom )
 		);
 
-		$suspects = Conflict_Scanner::analyse( 5 );
+		// Conflict scores count errors from the (on multisite: shared) error log.
+		$suspects = Dashboard::can_view_logs() ? Conflict_Scanner::analyse( 5 ) : array();
 		$changes  = Change_History::get_recent( 5 );
 		// On multisite the log is shared by all sites; see Dashboard::sensitive_cap().
 		$errors   = current_user_can( Dashboard::sensitive_cap() ) ? Error_Log::get_entries( 10 ) : array();
@@ -210,7 +211,7 @@ final class Wizard {
 						<span class="pcd-timeline__label">%s</span>
 					</div>',
 					esc_attr( $event['type'] ),
-					esc_html( date_i18n( 'd-m-Y H:i', $event['ts'] ) ),
+					esc_html( wp_date( 'd-m-Y H:i', $event['ts'] ) ),
 					esc_html( $event['label'] )
 				);
 			}
@@ -238,11 +239,16 @@ final class Wizard {
 
 	/** Step 3 — Safe Mode launcher */
 	private static function render_step3( string $symptom ): void {
-		$suspects = Conflict_Scanner::analyse( 3 );
+		$suspects = Dashboard::can_view_logs() ? Conflict_Scanner::analyse( 3 ) : array();
 
 		echo '<div class="pcd-wizard__step">';
 		echo '<h2 class="pcd-wizard__heading">' . esc_html__( 'Test with Safe Mode', 'tahhan-conflict-detective' ) . '</h2>';
 		echo '<p class="pcd-wizard__sub">' . esc_html__( 'Safe Mode lets you disable suspected plugins only for your browser session. Visitors see nothing different.', 'tahhan-conflict-detective' ) . '</p>';
+
+		if ( ! Safe_Mode::user_can_use() ) {
+			echo '<div class="pcd-notice pcd-notice--info">' . esc_html__( 'On a multisite network Safe Mode affects every site you visit, so only network administrators can use it. Ask your network administrator to test the suspected plugins.', 'tahhan-conflict-detective' ) . '</div></div>';
+			return;
+		}
 
 		// Safe Mode toggle + plugin list.
 		$is_active = Safe_Mode::is_active();
@@ -275,7 +281,7 @@ final class Wizard {
 		}
 
 		$all_plugins    = get_plugins();
-		$active_plugins = (array) get_option( 'active_plugins', array() );
+		$active_plugins = Safe_Mode::raw_active_plugins();
 
 		echo '<p class="pcd-safe-mode-tip">' . esc_html__( 'Toggle plugins OFF to test without them. Only you see these changes — your visitors are unaffected.', 'tahhan-conflict-detective' ) . '</p>';
 

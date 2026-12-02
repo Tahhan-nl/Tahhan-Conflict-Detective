@@ -1,0 +1,8 @@
+{
+  "name": "tahcd-integration-tests",
+  "private": true,
+  "description": "Runs the Conflict Detective integration tests inside WordPress Playground.",
+  "devDependencies": {
+    "@wp-playground/cli": "3.1.67"
+  }
+}

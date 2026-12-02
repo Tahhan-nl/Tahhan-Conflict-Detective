@@ -232,7 +232,7 @@ final class Health_Scan {
 		}
 
 		$all_plugins    = get_plugins();
-		$active_plugins = (array) get_option( 'active_plugins', array() );
+		$active_plugins = Safe_Mode::raw_active_plugins();
 		$issues         = array();
 		$info           = array();
 

@@ -69,7 +69,7 @@ final class Cron_Monitor {
 				if ( ! is_array( $hook_events ) ) {
 					continue;
 				}
-				foreach ( $hook_events as $event ) {
+				foreach ( $hook_events as $sig => $event ) {
 					$schedule_key = isset( $event['schedule'] ) ? (string) $event['schedule'] : '';
 					$interval     = isset( $event['interval'] ) ? (int) $event['interval'] : 0;
 
@@ -87,6 +87,9 @@ final class Cron_Monitor {
 
 					$events[] = array(
 						'hook'           => $hook,
+						// WP-Cron keys events by md5( serialize( $args ) ): identifies the exact event.
+						'sig'            => (string) $sig,
+						'args'           => isset( $event['args'] ) && is_array( $event['args'] ) ? $event['args'] : array(),
 						'schedule'       => $schedule_label,
 						'interval'       => $interval,
 						'next_run'       => $ts,
@@ -110,9 +113,10 @@ final class Cron_Monitor {
 	 * @param string $hook The action hook to fire.
 	 * @return float Elapsed time in milliseconds.
 	 */
-	public static function run_event( string $hook ): float {
+	public static function run_event( string $hook, array $args = array() ): float {
 		$start = microtime( true );
-		do_action( $hook ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- dynamic hook name from cron array
+		// Same call WP-Cron makes, so callbacks receive the event's real arguments.
+		do_action_ref_array( $hook, array_values( $args ) ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- dynamic hook name from cron array
 		return round( ( microtime( true ) - $start ) * 1000, 2 );
 	}
 
@@ -142,7 +146,8 @@ final class Cron_Monitor {
 			return;
 		}
 
-		$hook = isset( $_POST['hook'] ) ? sanitize_text_field( wp_unslash( $_POST['hook'] ) ) : '';
+		$hook = isset( $_POST['hook'] ) && is_string( $_POST['hook'] ) ? sanitize_text_field( wp_unslash( $_POST['hook'] ) ) : '';
+		$sig  = isset( $_POST['sig'] ) && is_string( $_POST['sig'] ) ? sanitize_key( wp_unslash( $_POST['sig'] ) ) : '';
 
 		if ( '' === $hook ) {
 			wp_send_json_error( array( 'message' => __( 'No hook specified.', 'tahhan-conflict-detective' ) ) );
@@ -151,13 +156,19 @@ final class Cron_Monitor {
 
 		// Validate the hook exists in the WP-Cron schedule to prevent arbitrary
 		// hook execution via AJAX.
-		$valid_hooks = array_column( self::get_events(), 'hook' );
-		if ( ! in_array( $hook, $valid_hooks, true ) ) {
-			wp_send_json_error( array( 'message' => __( 'Unknown cron hook.', 'tahhan-conflict-detective' ) ), 400 );
+		$event = null;
+		foreach ( self::get_events() as $candidate ) {
+			if ( $candidate['hook'] === $hook && $candidate['sig'] === $sig ) {
+				$event = $candidate;
+				break;
+			}
+		}
+		if ( null === $event ) {
+			wp_send_json_error( array( 'message' => __( 'Unknown cron event — it may have run or been rescheduled in the meantime. Reload the page.', 'tahhan-conflict-detective' ) ), 400 );
 			return;
 		}
 
-		$elapsed = self::run_event( $hook );
+		$elapsed = self::run_event( $hook, $event['args'] );
 
 		wp_send_json_success( array(
 			'hook'    => $hook,
@@ -238,7 +249,7 @@ final class Cron_Monitor {
 		foreach ( $events as $event ) {
 			$hook     = (string) $event['hook'];
 			$overdue  = (bool)   $event['overdue'];
-			$next_run = date_i18n( 'd-m-Y H:i:s', (int) $event['next_run'] );
+			$next_run = wp_date( 'd-m-Y H:i:s', (int) $event['next_run'] );
 
 			if ( $overdue ) {
 				$status_html = '<span class="tahcd-cron-overdue">'
@@ -257,7 +268,7 @@ final class Cron_Monitor {
 					<td class="pcd-time">%s</td>
 					<td>%s</td>
 					<td>
-						<button class="button button-small tahcd-run-cron-btn" type="button" data-hook="%s">%s</button>
+						<button class="button button-small tahcd-run-cron-btn" type="button" data-hook="%s" data-sig="%s">%s</button>
 					</td>
 				</tr>',
 				$overdue ? 'tahcd-cron-row--overdue' : '',
@@ -266,6 +277,7 @@ final class Cron_Monitor {
 				esc_html( $next_run ),
 				$status_html, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
 				esc_attr( $hook ),
+				esc_attr( (string) $event['sig'] ),
 				esc_html__( 'Run Now', 'tahhan-conflict-detective' )
 			);
 		}

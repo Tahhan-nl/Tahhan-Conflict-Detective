@@ -47,7 +47,7 @@ final class Error_Log {
 	 */
 	public static function get_entries( int $limit = self::DEFAULT_LIMIT ): array {
 		$entries = array_merge(
-			self::parse_file( WP_CONTENT_DIR . '/debug.log', 'debug.log' ),
+			self::parse_file( self::debug_log_path(), 'debug.log' ),
 			self::parse_php_error_log()
 		);
 
@@ -69,12 +69,12 @@ final class Error_Log {
 	 * @return array{exists: bool, size: int, modified: string, writable: bool, debug_enabled: bool}
 	 */
 	public static function get_log_file_info(): array {
-		$path = WP_CONTENT_DIR . '/debug.log';
+		$path = self::debug_log_path();
 
 		return array(
 			'exists'        => file_exists( $path ),
 			'size'          => file_exists( $path ) ? (int) filesize( $path ) : 0,
-			'modified'      => file_exists( $path ) ? date_i18n( 'd-m-Y H:i', (int) filemtime( $path ) ) : '',
+			'modified'      => file_exists( $path ) ? wp_date( 'd-m-Y H:i', (int) filemtime( $path ) ) : '',
 			'writable'      => file_exists( $path ) && is_writable( $path ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_is_writable -- is_readable check only, no WP_Filesystem equivalent for this guard
 			'debug_enabled' => defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG,
 		);
@@ -89,21 +89,52 @@ final class Error_Log {
 	 *
 	 * @return array<int, array<string, string>>
 	 */
+	/**
+	 * Path WordPress writes its debug log to — mirrors wp_debug_mode():
+	 * WP_DEBUG_LOG may be true (default location) or a custom file path.
+	 */
+	public static function debug_log_path(): string {
+		if ( defined( 'WP_DEBUG_LOG' ) && is_string( WP_DEBUG_LOG ) && '' !== WP_DEBUG_LOG
+			&& ! in_array( strtolower( WP_DEBUG_LOG ), array( '1', 'true' ), true ) ) {
+			return WP_DEBUG_LOG;
+		}
+		return WP_CONTENT_DIR . '/debug.log';
+	}
+
+	/**
+	 * The server PHP error log(s). A relative error_log setting (common on
+	 * cPanel: "error_log") is relative to the running script, so front-end/REST
+	 * errors land in the site root and admin errors in wp-admin/ — read both.
+	 *
+	 * @return string[] Existing, readable paths other than the debug log.
+	 */
+	private static function server_log_paths(): array {
+		$setting = (string) ini_get( 'error_log' );
+		if ( '' === $setting || 'syslog' === $setting ) {
+			return array();
+		}
+
+		$candidates = path_is_absolute( $setting )
+			? array( $setting )
+			: array( ABSPATH . $setting, ABSPATH . 'wp-admin/' . $setting );
+
+		$debug = realpath( self::debug_log_path() );
+		$paths = array();
+		foreach ( $candidates as $candidate ) {
+			$real = file_exists( $candidate ) && is_readable( $candidate ) ? realpath( $candidate ) : false;
+			if ( false !== $real && $real !== $debug && ! in_array( $real, $paths, true ) ) {
+				$paths[] = $real;
+			}
+		}
+		return $paths;
+	}
+
 	private static function parse_php_error_log(): array {
-		$path = (string) ini_get( 'error_log' );
-
-		if ( empty( $path ) || ! file_exists( $path ) || ! is_readable( $path ) ) {
-			return array();
+		$entries = array();
+		foreach ( self::server_log_paths() as $path ) {
+			$entries = array_merge( $entries, self::parse_file( $path, 'error_log' ) );
 		}
-
-		// Avoid double-counting lines that appear in both files.
-		if ( file_exists( WP_CONTENT_DIR . '/debug.log' ) &&
-			realpath( $path ) === realpath( WP_CONTENT_DIR . '/debug.log' )
-		) {
-			return array();
-		}
-
-		return self::parse_file( $path, 'error_log' );
+		return $entries;
 	}
 
 	/**

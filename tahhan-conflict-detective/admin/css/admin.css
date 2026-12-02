@@ -1531,3 +1531,41 @@ details[open] .tahcd-inactive-wrap .tahcd-standalone-grid { margin-top: 10px; }
 	margin: 0;
 }
 .tahcd-fieldset legend { font-weight: 600; padding: 0 4px; }
+
+.tahcd-agency-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.tahcd-agency-filter input[type="search"] { flex: 1 1 220px; min-width: 0; max-width: 360px; }
+
+/* ── Report (2.9.0) ──────────────────────────────────────────────────────── */
+.tahcd-report-toolbar .button .dashicons { vertical-align: text-bottom; }
+.tahcd-report-branding > summary { cursor: pointer; }
+.tahcd-report-branding .tahcd-form-stack { margin-top: 12px; }
+.tahcd-logo-preview { max-height: 48px; max-width: 200px; border: 1px solid var(--pcd-border); border-radius: 4px; padding: 2px; background: #fff; }
+.tahcd-report { --tahcd-accent: #2271b1; border-top: 4px solid var(--tahcd-accent); }
+.tahcd-report__header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--pcd-border); }
+.tahcd-report__logo { max-height: 64px; width: auto; height: auto; }
+.tahcd-report__agency { font-weight: 600; margin: 6px 0 0; }
+.tahcd-report__meta { text-align: right; }
+.tahcd-report__meta p { margin: 4px 0; }
+.tahcd-report__title { margin: 0 0 6px; color: var(--tahcd-accent); font-size: 20px; }
+.tahcd-report__section { margin-top: 22px; break-inside: avoid; }
+.tahcd-report__section h3 { color: var(--tahcd-accent); border-bottom: 2px solid var(--tahcd-accent); padding-bottom: 4px; }
+.tahcd-report__list li { margin-bottom: 6px; }
+.tahcd-report__table { width: 100%; }
+.tahcd-report__footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; padding-top: 10px; border-top: 1px solid var(--pcd-border); font-size: 12px; color: var(--pcd-text-2); }
+@media screen and (max-width: 600px) { .tahcd-report__meta { text-align: left; } }
+
+@media print {
+	@page { margin: 14mm; }
+	html.wp-toolbar { padding-top: 0 !important; }
+	#adminmenumain, #wpadminbar, #wpfooter, #screen-meta, #screen-meta-links,
+	.notice, .update-nag, .pcd-title, .pcd-tabs, .tahcd-report-toolbar, .tahcd-report-branding { display: none !important; }
+	#wpcontent, #wpbody-content { margin: 0 !important; padding: 0 !important; }
+	.pcd-wrap, .pcd-content { margin: 0 !important; padding: 0 !important; }
+	.tahcd-report { box-shadow: none !important; border-left: 0; border-right: 0; border-bottom: 0; }
+	.tahcd-report * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	.tahcd-report__table tr { break-inside: avoid; }
+	body { background: #fff !important; }
+}
+
+.tahcd-hint { color: var(--pcd-text-2); font-size: 12px; margin: 6px 0; }
+.tahcd-hint:empty { display: none; }

@@ -4,7 +4,7 @@
 
 **Target audience:** Website owners · Web designers · Freelancers · Hosting companies · WordPress agencies
 
-**Current stable version:** 2.8.0 — released 2026-11-10  
+**Current stable version:** 2.9.0 — released 2026-12-02 · **Tested up to:** WordPress 7.2 (RC4) · **Requires:** WordPress 5.8+, PHP 7.4+  
 **WordPress.org slug:** `tahhan-conflict-detective`  
 **GitHub:** https://github.com/Tahhan-nl/Tahhan-Conflict-Detective
 
@@ -92,6 +92,8 @@ RankMath      [ON]
 
 Visitors always load the fully active site. The cookie is HttpOnly, SameSite=Strict, and Secure on HTTPS.
 
+**Since 2.9.0** a small must-use loader registers the filter before WordPress loads plugins (the only reliable way — same technique as Health Check & Troubleshooting). It is written while Safe Mode is in use and removed automatically; plugin changes made during Safe Mode never affect visitors.
+
 ### Conflict Wizard
 Step-by-step guided diagnosis for 7 symptom categories:
 
@@ -162,7 +164,7 @@ Also reads the `Requires Plugins` header (WordPress 6.5+) for explicit declared 
 
 ---
 
-## Phase 4 — Agency Edition 🚧 In progress (v2.7.0 → v2.9.0) — 3 of 4 parts done
+## Phase 4 — Agency Edition ✅ Core complete (v2.7.0 → v2.9.0) · follow-ups in 2.10
 
 > **Goal:** Let web agencies and freelancers monitor many client sites from a single dashboard — without logging into each WP admin separately.
 
@@ -177,9 +179,9 @@ Also reads the `Requires Plugins` header (WordPress 6.5+) for explicit declared 
 
 **Added in v2.8.0:** overview stat bar (critical / unreachable / warning / all clear), table sorted by severity, critical-health column (critical / total), API-key expiry warning per site.
 
-**Still open (v2.9.0):**
-- Search/filter in the site table; "last seen OK" timestamp per site.
-- Bulk import/export of the site list (keys excluded from export).
+**Added in v2.9.0:** search by name/URL and "needs attention" filter in the site table; "last OK" time shown for sites with problems.
+
+**Follow-up (2.10.0):** import/export of the site list (labels + URLs only — keys never leave the site and are entered again on import).
 
 ### 4.2 — Alerts ✅ v2.7.0 + v2.8.0
 
@@ -193,19 +195,25 @@ v2.8.0:
 - **Privacy** — one email per recipient (no shared To: line), personal HMAC unsubscribe link, RFC 8058 one-click headers; GET shows a confirmation so link scanners cannot unsubscribe anyone.
 - **Webhook** — Slack/Mattermost, Discord, Teams Workflows (Adaptive Card) or generic JSON; URL encrypted at rest, same SSRF guard as the hub, mentions neutralised, last delivery status shown.
 
-**Still open:** per-recipient severity (e.g. client gets critical only, agency gets everything); quiet hours.
+**Follow-up (2.10.0):** per-recipient severity (e.g. client gets critical only, agency gets everything); quiet hours.
 
-### 4.3 — PDF / Printable Reporting 🔲 v2.9.0
+### 4.3 — Printable Reporting ✅ v2.9.0
+
+New **Report** tab: a client-ready report for the last 7 / 30 / 90 days, saved as PDF with the browser's *Print → Save as PDF* (a print stylesheet hides all WordPress menus).
 
 | Section | Content |
 |---------|---------|
-| Executive summary | Status, open issues, trend vs. previous period |
-| Detected conflicts | List with confidence scores and timestamps |
-| Performance overview | Slow / Heavy plugins with load times |
-| Change history | All plugin changes in the report period |
-| Recommendations | Prioritised action list |
+| Summary | Overall status (same rules as the remote status endpoint), likely conflicts, fatal errors, critical health issues, plugin changes |
+| Recommended actions | Prioritised plain-language list: fatal errors, Safe-Mode tests for suspects, critical health issues, pending updates, heavy plugins |
+| Detected conflicts | Plugin, confidence, last change, error count |
+| Errors in this period | Counts per type and top sources — never log text (network admins only on multisite) |
+| Health scan · Performance · Plugin changes | Last scan findings, slow/heavy plugins, all changes in the period |
 
-**Approach (revised):** step 1 is a print-optimised HTML report (`@media print`, browser "Save as PDF") — zero dependencies, fully WP.org-compliant. A bundled PHP PDF library is only considered afterwards, because it adds ~2 MB and a third-party licence to review. White-label: agency name, logo (media library) and accent colour.
+**White label:** agency name, logo from the media library, accent colour and footer text (`tahcd_report_branding`).
+
+**Decision:** no bundled PDF library — the browser produces the PDF, so there is no 2 MB dependency, no third-party licence and nothing to keep patched.
+
+**Follow-up (2.10.0):** scheduled report email (monthly/weekly) with a link to the report, and a "compare with previous period" trend column.
 
 ### 4.4 — API Key Management ✅ v2.7.0
 
@@ -216,7 +224,7 @@ v2.8.0:
 
 **Added in v2.8.0:** expiry warning on the hub (table + one alert, 14 days ahead) and a notice on the monitored site's own admin pages; the status cache is flushed on rotation/revocation.
 
-**Still open:** an optional reminder email on the monitored site itself.
+**Follow-up (2.10.0):** optional reminder email on the monitored site itself. **2.11.0:** store keys through the WordPress 7.2 Secrets API where available (see the compatibility track).
 
 ### Release plan
 
@@ -224,11 +232,25 @@ v2.8.0:
 |---------|-------|
 | 2.7.0 ✅ | 4.1 hub + endpoint, 4.2 local alerts, 4.4 API keys, SSRF/crypto hardening, multisite restrictions |
 | 2.8.0 ✅ | Hub alerts (critical/unreachable/recovery/key expiry), digest modes, unsubscribe link, webhooks, overview bar, per-recipient privacy fix; shared Safe_Http/Secret_Box helpers |
-| 2.9.0 | 4.3 printable HTML report + white-label + scheduled report email; site search/filter, "last seen OK", import/export; test suite moved into the repo with CI |
-| 2.10.0 | Per-recipient severity, quiet hours, monitored-site key reminder email |
-| 3.0.0 | Phase 5 (below) |
+| 2.9.0 ✅ | 4.3 printable report + white label; site search/filter + "last OK"; WordPress 7.2 readiness; test suite in the repo with CI on WordPress 5.8 → 7.2; Safe Mode rebuilt on a must-use loader (it never took effect on single sites); site-timezone dates; Cron "Run Now" with real arguments |
+| 2.10.0 | Phase 4 follow-ups: scheduled report email + period trend, site-list import/export, per-recipient severity, quiet hours, key reminder email on the monitored site |
+| 2.11.0 | Platform track: WordPress Secrets API, Abilities API, SVG admin icon (below) |
+| 3.0.0 | Phase 5 (below); minimum WordPress raised to 6.5 |
 
-**Quality gate for every release:** unit tests green, three security + two development review passes on new code, docs (readme, changelogs, roadmap, SECURITY.md) updated in the same commit.
+---
+
+## Platform & Compatibility Track
+
+| Item | Status | Plan |
+|------|--------|------|
+| **WordPress 7.2** | ✅ 2.9.0 | Verified on 7.2-RC4 (PHP 8.3 and 8.5): every tab, REST endpoint, alerts, unsubscribe, uninstall — zero PHP notices. Dashicons declared as an explicit style dependency (7.2 moved core menu icons to SVG). `$(fn)` init for jQuery Migrate 3.6 / future jQuery 4. |
+| **Continuous testing** | ✅ 2.9.0 | GitHub Actions: lint + unit tests on PHP 7.4–8.4; real-WordPress integration tests (WordPress Playground) on 5.8/PHP 7.4, 6.9/PHP 8.1, latest/PHP 8.3 and the next beta/PHP 8.4 on every push. |
+| **Secrets API** (WP 7.2) | 🔲 2.11.0 | Store remote API keys and the webhook URL with `wp_set_secret()` / `wp_get_secret()` when available, keep `Secret_Box` as fallback for WordPress < 7.2, migrate existing values once. Waiting for the API's documented signatures and the `WP_SECRETS_KEY` rollout. |
+| **Abilities API** | 🔲 2.11.0 | Register a read-only `tahhan-conflict-detective/site-status` ability so automation and AI tools can query status with the user's own capabilities (`required_capabilities`). |
+| **SVG admin icon** | 🔲 2.11.0 | Use a `core-admin/*` icon for the menu on 7.2+ (`wp_is_valid_icon_name()`), dashicon fallback below. |
+| **Minimum WordPress 6.5** | 🔲 3.0.0 | Drops legacy branches (e.g. `Requires Plugins` fallback) once 5.8–6.4 usage is negligible. PHP minimum stays 7.4 as long as WordPress supports it. |
+
+**Quality gate for every release:** CI green (unit + integration matrix), visual check on the newest WordPress, two security + one development review pass on new code, docs (readme, changelogs, roadmap, SECURITY.md) updated in the same commit.
 
 ---
 
@@ -238,7 +260,7 @@ v2.8.0:
 - **Front-end JavaScript error capture** (opt-in, admin sessions only) to attribute JS errors to plugin assets.
 - **Update guard** — snapshot error rate before/after each plugin update and flag regressions within the first hour.
 - **WP-CLI commands** — `wp tahcd scan`, `wp tahcd status --format=json` for agencies using CLI tooling.
-- **Automated test suite** — PHPUnit with the WordPress test library in CI. Scheduled for 2.9.0: the out-of-tree harness (87 checks covering API keys, rate limiting, SSRF filter, encryption, hub alerts and anti-flood, digests, webhooks and unsubscribe in 2.8.0) moves into `tests/` and runs on every push.
+- **Deeper test coverage** — extend the integration suite to the older tools (Safe Mode cookie flow, Cron Monitor "Run now", error-log parsing on large files) and add a browser test for the Agency and Report tabs.
 
 ---
 
@@ -335,6 +357,7 @@ Tables are preserved on deactivation and removed cleanly on uninstall.
 | 2.6.6 | 2026-10-14 | Fix | `fread()` false guard in tail(), null guard in get_recent_changes(), strtotime false guards, dashboard double-call eliminated |
 | 2.7.0 | 2026-10-20 | Phase 4 | Agency hub, REST status endpoint, API keys, email alerts; SSRF/crypto hardening; activation-hook fix |
 | 2.8.0 | 2026-11-10 | Phase 4 | Hub alerts, daily/weekly digests, webhooks, one-click unsubscribe, overview bar, key-expiry warnings; recipients no longer see each other's addresses |
+| 2.9.0 | 2026-12-02 | Phase 4 | Printable white-label report, site search/filter + last OK, WordPress 7.2 ready, tests + CI on WordPress 5.8 → 7.2; Safe Mode really skips plugins (must-use loader), site-timezone dates |
 
 ---
 

@@ -198,7 +198,10 @@ final class Agency {
 			$warned   = $now;
 		}
 
+		$last_ok = 'ok' === $state ? $now : (int) ( $prev['last_ok'] ?? 0 );
+
 		$statuses[ $id ] = $result + array(
+			'last_ok'       => $last_ok,
 			'state'         => $state,
 			'streak'        => $streak,
 			'alerted'       => $alerted,
@@ -676,6 +679,21 @@ final class Agency {
 				return $ra <=> $rb ?: strcasecmp( $sites[ $a ]['label'], $sites[ $b ]['label'] );
 			} );
 
+			echo '<div class="tahcd-agency-filter" role="search">';
+			echo '<label class="screen-reader-text" for="tahcd-site-search">' . esc_html__( 'Search sites', 'tahhan-conflict-detective' ) . '</label>';
+			echo '<input type="search" id="tahcd-site-search" placeholder="' . esc_attr__( 'Search by name or URL…', 'tahhan-conflict-detective' ) . '">';
+			echo '<label class="screen-reader-text" for="tahcd-site-state">' . esc_html__( 'Filter by status', 'tahhan-conflict-detective' ) . '</label>';
+			echo '<select id="tahcd-site-state">';
+			foreach ( array(
+				''        => __( 'All statuses', 'tahhan-conflict-detective' ),
+				'problem' => __( 'Needs attention', 'tahhan-conflict-detective' ),
+				'ok'      => __( 'All clear', 'tahhan-conflict-detective' ),
+			) as $value => $label ) {
+				echo '<option value="' . esc_attr( $value ) . '">' . esc_html( $label ) . '</option>';
+			}
+			echo '</select>';
+			echo '<span id="tahcd-site-count" class="tahcd-hint" aria-live="polite"></span>';
+			echo '</div>';
 			echo '<div class="tahcd-table-scroll"><table class="pcd-table tahcd-agency-table"><thead><tr>';
 			foreach ( array(
 				__( 'Site', 'tahhan-conflict-detective' ),
@@ -781,7 +799,13 @@ final class Agency {
 			? sprintf( __( '%s ago', 'tahhan-conflict-detective' ), human_time_diff( (int) $status['checked_at'] ) )
 			: '—';
 
-		echo '<tr><td>';
+		$state   = self::state_of( $status );
+		$problem = in_array( $state, array( 'critical', 'unreachable', 'warning', 'unknown' ), true );
+		printf(
+			'<tr class="tahcd-site-row" data-state="%s" data-search="%s"><td>',
+			esc_attr( $problem ? 'problem' : ( 'ok' === $state ? 'ok' : 'other' ) ),
+			esc_attr( mb_strtolower( $site['label'] . ' ' . $site['url'] ) )
+		);
 		echo '<strong>' . esc_html( $site['label'] ) . '</strong><br>';
 		echo '<a href="' . esc_url( $site['url'] ) . '" target="_blank" rel="noopener noreferrer" class="tahcd-site-url">' . esc_html( $site['url'] ) . '</a>';
 		if ( '' !== $get( 'plugin_version' ) ) {
@@ -802,7 +826,13 @@ final class Agency {
 		echo '<td>' . esc_html( $conflicts ) . '</td>';
 		echo '<td>' . esc_html( $data ? $get( 'fatal_24h' ) : '—' ) . '</td>';
 		echo '<td>' . esc_html( $data ? $get( 'health_crit' ) . ' / ' . $get( 'health_issues' ) : '—' ) . '</td>';
-		echo '<td class="pcd-time">' . esc_html( $checked ) . '</td>';
+		echo '<td class="pcd-time">' . esc_html( $checked );
+		$last_ok = (int) ( $status['last_ok'] ?? 0 );
+		if ( $problem && $last_ok > 0 ) {
+			/* translators: %s: human-readable time difference */
+			echo '<br><span class="pcd-version">' . esc_html( sprintf( __( 'last OK %s ago', 'tahhan-conflict-detective' ), human_time_diff( $last_ok ) ) ) . '</span>';
+		}
+		echo '</td>';
 		echo '<td class="tahcd-actions">';
 		echo '<button type="button" class="button button-small tahcd-agency-poll" data-id="' . esc_attr( $id ) . '">' . esc_html__( 'Check now', 'tahhan-conflict-detective' ) . '</button> ';
 		echo '<button type="button" class="button button-small pcd-btn-danger tahcd-agency-remove" data-id="' . esc_attr( $id ) . '">' . esc_html__( 'Remove', 'tahhan-conflict-detective' ) . '</button>';
@@ -811,7 +841,7 @@ final class Agency {
 
 	private static function render_key_card(): void {
 		$info = Api_Keys::get_info();
-		$fmt  = static fn( int $ts ): string => $ts > 0 ? date_i18n( 'd-m-Y H:i', $ts ) : '—';
+		$fmt  = static fn( int $ts ): string => $ts > 0 ? (string) wp_date( 'd-m-Y H:i', $ts ) : '—';
 
 		echo '<div class="pcd-card pcd-card--full">';
 		echo '<h2 class="pcd-card__title">' . esc_html__( 'Remote Access (this site)', 'tahhan-conflict-detective' ) . '</h2>';

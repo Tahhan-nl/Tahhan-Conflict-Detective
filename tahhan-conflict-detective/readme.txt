@@ -2,9 +2,9 @@
 Contributors: mustafatahhan
 Tags: conflict, debug, plugins, errors, health
 Requires at least: 5.8
-Tested up to: 7.0
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.8.0
+Stable tag: 2.9.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,9 @@ Get notified when something *new* happens: fatal errors, conflicts with 50 %+ co
 **Hub alerts** *(new in 2.8.0)*
 The agency site is alerted when a monitored site is critical or unreachable for two checks in a row, when it recovers, and two weeks before a site's API key expires. Hub alerts are always sent immediately.
 
+**Printable client report** *(new in 2.9.0)*
+A report for the last 7, 30 or 90 days — summary, recommended actions, conflicts, errors, health scan, performance and plugin changes — with your agency name, logo, colour and footer. Use *Print → Save as PDF* in your browser; only the report is printed.
+
 **Private, one-click unsubscribe** *(new in 2.8.0)*
 Every recipient gets an individual email — recipients never see each other's addresses — with a personal unsubscribe link and one-click unsubscribe support in Gmail, Outlook and Apple Mail.
 
@@ -95,7 +98,10 @@ No. All analysis runs on demand inside the WordPress admin. The Performance Moni
 No. Optionally, enable `WP_DEBUG` and `WP_DEBUG_LOG` in `wp-config.php` to populate the error log.
 
 = Does Safe Testing Mode affect my visitors? =
-Never. Safe Testing Mode uses a session cookie that is only present for your admin session. Visitors always see the live site.
+Never. Safe Testing Mode uses a cookie that is only present in your own browser. Visitors always see the live site, and activating or deactivating other plugins while you test does not change which plugins are active for them.
+
+= Why does Safe Mode add a file to wp-content/mu-plugins? =
+WordPress decides which plugins to load before normal plugins run, so a normal plugin cannot skip other plugins in time. While Safe Mode is in use, a small helper file (`tahcd-safe-mode-loader.php`) is placed in `wp-content/mu-plugins` — the same technique the official Health Check & Troubleshooting plugin uses. It is removed automatically when Safe Mode is turned off, when it expires (8 hours), when you log out, and when this plugin is deactivated or deleted. If that folder is not writable, Safe Mode tells you instead of pretending to work.
 
 = What happens if I install the plugin via FTP? =
 The plugin detects missing database tables on every request and recreates them automatically — no activation hook required.
@@ -126,6 +132,12 @@ The API key travels in a request header. Remote URLs must use HTTPS on port 443;
 
 = My site is behind Cloudflare or a reverse proxy. Does throttling still work? =
 Yes. A valid key is never throttled. If you want throttling to use the real visitor IP, map it with the `tahcd_rest_client_ip` filter from a header your proxy sets.
+
+= How do I create a PDF report? =
+Open **Conflict Detective → Report**, pick a period and click **Print / Save as PDF**. In the browser's print dialog choose "Save as PDF". The WordPress menus are hidden automatically. Under **Branding** you can add your agency name, a logo from the media library, an accent colour and a footer line.
+
+= Is the plugin ready for WordPress 7.2? =
+Yes. Version 2.9.0 was tested on WordPress 7.2 (release candidate) with PHP 8.3 and 8.5, and on the minimum WordPress 5.8 with PHP 7.4 — every screen, the status endpoint, alerts and uninstall run without PHP notices. Automated tests run against the newest WordPress beta on every change.
 
 = How does unsubscribing work? =
 Every alert email contains a personal link. Opening it shows a confirmation button (so mail-security scanners that follow links cannot unsubscribe anyone); clicking it removes only that address. Mail clients that support one-click unsubscribe (RFC 8058) remove the address directly. The link contains a random token, never the email address. Tokens do not expire; changing your site's security salts invalidates all of them.
@@ -159,6 +171,20 @@ Conflict Detective does not contact the plugin author, and it sends nothing anyw
 7. Health Scan — on-demand scan for duplicate functionality, outdated plugins, incompatibilities and server configuration issues.
 
 == Changelog ==
+
+= 2.9.0 =
+* New: Report tab — printable health report for the last 7/30/90 days with recommended actions, conflicts, errors, health scan, performance and plugin changes; white label (agency name, logo, accent colour, footer); "Print / Save as PDF".
+* New: Agency site table — search by name or URL, "needs attention" filter, and "last OK" time for sites with problems.
+* Compatibility: tested with WordPress 7.2 (RC4) on PHP 8.3 and 8.5, and with WordPress 5.8 on PHP 7.4. Dashicons are declared as an explicit dependency (WordPress 7.2 moved its own menu icons to SVG); jQuery initialisation updated for jQuery Migrate 3.6.
+* Quality: unit and real-WordPress integration tests now live in the repository and run automatically on every change (PHP 7.4–8.4, WordPress 5.8 → next beta).
+* Fix (important): Safe Testing Mode did not actually stop the selected plugins from loading on single sites — WordPress reads the plugin list before normal plugins run. Safe Mode now uses a small must-use helper file, and the plugins you disable for testing really stay off for you.
+* Fix (important): activating or deactivating any plugin while Safe Mode was on could deactivate your test-disabled plugins for every visitor. They are now kept active for the site.
+* Fix: Safe Mode sessions now expire on the server after 8 hours, end when you log out or lose admin rights, never apply on the login screen, and disabled plugins no longer disappear from the Safe Mode list after a reload.
+* Fix: dates and times everywhere in the plugin are shown in your site's timezone (several screens showed UTC).
+* Fix: Cron Monitor "Run Now" runs the exact event with its own arguments (it used to run the hook without arguments).
+* Fix: on hosts with a relative `error_log` setting (common on cPanel), errors from both the site root and wp-admin are read; a custom `WP_DEBUG_LOG` path is honoured.
+* Performance: the AJAX monitor now only listens on AJAX requests, and REST timing ignores embedded sub-requests.
+* Security: on multisite, conflict scores (which count errors from the network-wide log) and Safe Mode are limited to network administrators; a plugin hidden by Safe Mode can no longer be deleted while it is still live for visitors.
 
 = 2.8.0 =
 * New: Hub alerts — email/webhook when a monitored site is critical or unreachable for two consecutive checks, when it recovers, and before its API key expires.
@@ -306,6 +332,9 @@ Conflict Detective does not contact the plugin author, and it sends nothing anyw
 * Initial release — Dashboard, Error Log Viewer, Plugin Change History, Health Scan
 
 == Upgrade Notice ==
+
+= 2.9.0 =
+Ready for WordPress 7.2. Adds a printable, white-labelled client report and search/filter for monitored sites.
 
 = 2.8.0 =
 Hub alerts, daily/weekly digests, Slack/Discord/Teams webhooks and one-click unsubscribe. Privacy fix: alert recipients no longer see each other's addresses.

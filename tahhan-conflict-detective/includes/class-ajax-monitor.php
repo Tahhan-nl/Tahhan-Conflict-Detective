@@ -61,8 +61,11 @@ final class Ajax_Monitor {
 	 * @return void
 	 */
 	public static function init(): void {
-		// Use the `all` action to intercept every hook — we look for wp_ajax_*.
-		add_action( 'all', array( __CLASS__, 'on_all' ) );
+		// The `all` listener runs for every hook, so only attach it to AJAX
+		// requests — the only place wp_ajax_* actions fire.
+		if ( wp_doing_ajax() ) {
+			add_action( 'all', array( __CLASS__, 'on_all' ) );
+		}
 
 		// REST API: measure after dispatch.
 		add_filter( 'rest_post_dispatch', array( __CLASS__, 'on_rest_post_dispatch' ), PHP_INT_MAX, 3 );
@@ -99,6 +102,10 @@ final class Ajax_Monitor {
 			? sanitize_text_field( wp_unslash( $_POST['action'] ) )
 			: substr( $current, strlen( 'wp_ajax_' ) );
 
+		// Several wp_ajax_* hooks can fire in one request; time from the first.
+		if ( null !== self::$ajax_start ) {
+			return;
+		}
 		self::$ajax_start  = microtime( true );
 		self::$ajax_action = $action;
 
@@ -148,6 +155,14 @@ final class Ajax_Monitor {
 	 * @return \WP_HTTP_Response                    Unmodified response.
 	 */
 	public static function on_rest_post_dispatch( $response, $server, $request ) {
+		// Only the main REST request: embedded (_embed) and preloaded requests
+		// fire this filter too, and would be logged with the parent's timing.
+		static $seen = false;
+		if ( $seen || ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) {
+			return $response;
+		}
+		$seen = true;
+
 		// WP_REST_Server::$start is available from WP 4.4+.
 		// Fall back to REQUEST_TIME_FLOAT if the server property is unavailable.
 		$start = null;
@@ -379,7 +394,7 @@ final class Ajax_Monitor {
 					<td>%s</td>
 					<td>%s</td>
 				</tr>',
-				esc_html( date_i18n( 'd-m-Y H:i:s', strtotime( (string) $entry->created_at ) ) ),
+				esc_html( wp_date( 'd-m-Y H:i:s', strtotime( (string) $entry->created_at ) ) ),
 				esc_attr( $badge_class ),
 				$type,
 				esc_html( (string) $entry->action ),
