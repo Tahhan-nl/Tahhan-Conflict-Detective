@@ -13,6 +13,9 @@ jobs:
   unit:
     name: Lint + unit tests (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+    # Official PHP images (sodium + mbstring built in): no third-party action
+    # needed, which this repository's Actions policy does not allow.
+    container: php:${{ matrix.php }}-cli
     strategy:
       fail-fast: false
       matrix:
@@ -21,12 +24,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
-        with:
-          php-version: ${{ matrix.php }}
-          extensions: sodium, mbstring
-          coverage: none
+      - name: PHP environment
+        run: php -v && php -m | grep -Ei '^(sodium|mbstring)$'
 
       - name: Lint
         run: find tahhan-conflict-detective tests -name '*.php' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 php -l
