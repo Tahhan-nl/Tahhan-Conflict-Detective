@@ -1,0 +1,11 @@
+[
+ {"name":"7-scan","tab":"scan","js":"fetch(tahcdData.ajaxUrl,{method:'POST',credentials:'same-origin',body:new URLSearchParams({action:'tahcd_run_scan',nonce:tahcdData.nonce})}).then(r=>r.json()).then(j=>j.success)","wait":2500,"reload":true},
+ {"name":"1-dashboard"},
+ {"name":"2-scanner","tab":"scanner"},
+ {"name":"4-wizard","tab":"wizard&wizard_step=2&symptom=frontend-error"},
+ {"name":"5-errors","tab":"errors"},
+ {"name":"6-history","tab":"history"},
+ {"name":"8-report","tab":"report"},
+ {"name":"9-agency","tab":"agency"},
+ {"name":"3-safe-mode","tab":"safe-mode","js":"(async()=>{const f=d=>fetch(tahcdData.ajaxUrl,{method:'POST',credentials:'same-origin',body:new URLSearchParams(Object.assign({nonce:tahcdData.nonce},d))}).then(r=>r.json());await f({action:'tahcd_safe_mode_toggle'});await f({action:'tahcd_safe_mode_toggle_plugin',plugin:'shop-booster/shop-booster.php'});await f({action:'tahcd_safe_mode_toggle_plugin',plugin:'speedy-page-cache/speedy-page-cache.php'});return 1})()","wait":1500,"reload":true}
+]

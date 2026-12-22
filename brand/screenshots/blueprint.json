@@ -1,0 +1,8 @@
+{
+ "landingPage": "/wp-admin/admin.php?page=tahhan-conflict-detective",
+ "steps": [
+  { "step": "defineWpConfigConsts", "consts": { "WP_DEBUG": true, "WP_DEBUG_LOG": true, "WP_DEBUG_DISPLAY": false } },
+  { "step": "activatePlugin", "pluginPath": "tahhan-conflict-detective/tahhan-conflict-detective.php" },
+  { "step": "runPHP", "code": "<?php require '/shots/seed.php';" }
+ ]
+}

@@ -52,6 +52,10 @@ $out[] = 'dashicons registered: ' . ( wp_style_is( 'dashicons', 'registered' ) ?
 T\Change_History::on_activate( 'hello.php', false );
 $scan = T\Health_Scan::run();
 it_check( 'health scan ran', isset( $scan['issues_found'] ) && empty( $scan['db_error'] ) );
+if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) {
+	$theme_issue_types = array_column( $scan['theme']['issues'] ?? array(), 'type' );
+	it_check( 'block theme: no false "missing file" issue', ! in_array( 'missing-file', $theme_issue_types, true ) );
+}
 
 // Render every tab.
 foreach ( array( 'dashboard', 'scanner', 'wizard', 'errors', 'history', 'scan', 'safe-mode', 'performance', 'cron', 'ajax-monitor', 'interaction-map', 'report', 'agency' ) as $tab ) {

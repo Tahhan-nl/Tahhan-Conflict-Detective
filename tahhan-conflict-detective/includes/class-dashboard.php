@@ -28,6 +28,16 @@ final class Dashboard {
 
 	const PAGE_SLUG = 'tahhan-conflict-detective';
 
+	/**
+	 * Admin-menu icon: the brand mark (lens with one highlighted plugin tile) as a
+	 * single-colour SVG; WordPress recolours it to match the admin colour scheme.
+	 * Source: brand/svg/menu-icon.svg.
+	 */
+	const MENU_ICON = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCIgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIj48cGF0aCBmaWxsPSJibGFjayIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNOC40IDEuNmE2LjggNi44IDAgMSAxIDAgMTMuNmE2LjggNi44IDAgMCAxIDAtMTMuNnptMCAyYTQuOCA0LjggMCAxIDAgMCA5LjZhNC44IDQuOCAwIDAgMCAwLTkuNnpNMTMuNSAxMi4xbDUuMSA1LjFhMSAxIDAgMCAxIDAgMS40bC0wLjEgMC4xYTEgMSAwIDAgMS0xLjQgMGwtNS4xLTUuMXpNOC45IDguOWgyLjV2Mi41aC0yLjV6Ii8+PC9zdmc+';
+
+	/** The brand mark in full colour for the page title (source: brand/svg/mark-on-light.svg). */
+	const TITLE_MARK = '<svg class="pcd-title__mark" viewBox="0 0 64 64" width="26" height="26" aria-hidden="true" focusable="false"><circle cx="27" cy="27" r="17" fill="none" stroke="#0b162c" stroke-width="6"/><path d="M39.7 39.7 L55 55" stroke="#0b162c" stroke-width="7.5" stroke-linecap="round"/><rect x="18.5" y="18.5" width="7" height="7" rx="1.75" fill="#2271b1"/><rect x="28.5" y="18.5" width="7" height="7" rx="1.75" fill="#2271b1"/><rect x="18.5" y="28.5" width="7" height="7" rx="1.75" fill="#2271b1"/><rect x="28.5" y="28.5" width="7" height="7" rx="1.75" fill="#dba617"/></svg>';
+
 	/** Tabs that expose network-wide data or outbound actions (see sensitive_cap()). */
 	const SENSITIVE_TABS = array( 'errors', 'scanner', 'safe-mode', 'agency' );
 
@@ -63,7 +73,7 @@ final class Dashboard {
 			'manage_options',
 			self::PAGE_SLUG,
 			array( __CLASS__, 'render_page' ),
-			'dashicons-search',
+			self::MENU_ICON,
 			65.1
 		);
 
@@ -354,7 +364,7 @@ final class Dashboard {
 
 		echo '<div class="wrap pcd-wrap">';
 		printf(
-			'<h1 class="pcd-title"><span class="dashicons dashicons-search" aria-hidden="true"></span> %s</h1>',
+			'<h1 class="pcd-title">' . self::TITLE_MARK . ' %s</h1>', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- TITLE_MARK is a static constant.
 			esc_html__( 'Conflict Detective', 'tahhan-conflict-detective' )
 		);
 
@@ -475,8 +485,8 @@ final class Dashboard {
 				'<div class="pcd-culprit-banner">
 					<span class="pcd-culprit-icon" aria-hidden="true"><span class="dashicons dashicons-info"></span></span>
 					<div class="pcd-culprit-body">
-						<strong>%s</strong> — %s
-						<span class="pcd-culprit-meta">%s %s &middot; %s %s &middot; %s</span>
+						<strong>%s</strong> %s
+						<span class="pcd-culprit-meta">%s %s %s %s &middot; %s</span>
 					</div>
 				</div>',
 				esc_html( $culprit['plugin_name'] ),
@@ -701,7 +711,7 @@ final class Dashboard {
 				esc_attr( $entry['type'] ),
 				esc_attr( self::error_badge_class( $entry['type'] ) ),
 				esc_html( strtoupper( $entry['type'] ) ),
-				esc_html( $entry['time'] ),
+				esc_html( self::log_time( (string) $entry['time'] ) ),
 				esc_html( $entry['plugin_name'] ?: '—' ),
 				esc_html( $entry['message'] ),
 				esc_attr( $entry['file'] ),
@@ -1032,6 +1042,28 @@ final class Dashboard {
 	// Scan results HTML builder (used by both render_scan and AJAX)
 	// -------------------------------------------------------------------------
 
+	/** Human label for a health-scan info key. */
+	private static function info_label( string $key ): string {
+		$labels = array(
+			'php'        => __( 'PHP', 'tahhan-conflict-detective' ),
+			'wp_version' => __( 'WordPress', 'tahhan-conflict-detective' ),
+			'memory'     => __( 'Memory limit', 'tahhan-conflict-detective' ),
+			'max_exec'   => __( 'Max execution time', 'tahhan-conflict-detective' ),
+			'debug_mode' => __( 'Debug mode', 'tahhan-conflict-detective' ),
+			'name'       => __( 'Name', 'tahhan-conflict-detective' ),
+			'version'    => __( 'Version', 'tahhan-conflict-detective' ),
+			'author'     => __( 'Author', 'tahhan-conflict-detective' ),
+			'parent'     => __( 'Parent theme', 'tahhan-conflict-detective' ),
+		);
+		return $labels[ $key ] ?? ucfirst( str_replace( '_', ' ', $key ) );
+	}
+
+	/** A log timestamp in the site's timezone and the plugin's date format; raw text if unparseable. */
+	private static function log_time( string $raw ): string {
+		$ts = '' !== $raw ? strtotime( $raw ) : false;
+		return $ts ? wp_date( 'd-m-Y H:i:s', $ts ) : $raw;
+	}
+
 	/**
 	 * Builds the inner HTML for scan results.
 	 * All output is escaped — safe to pass directly to the page or AJAX response.
@@ -1068,7 +1100,7 @@ final class Dashboard {
 					}
 					printf(
 						'<tr><th>%s</th><td>%s</td></tr>',
-						esc_html( ucwords( str_replace( '_', ' ', $key ) ) ),
+						esc_html( self::info_label( (string) $key ) ),
 						wp_kses_post( $cell )
 					);
 				}

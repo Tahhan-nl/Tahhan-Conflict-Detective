@@ -59,3 +59,5 @@ debug.log
 tests/integration/out/
 tests/integration/node_modules/
 !tests/integration/package-lock.json
+brand/screenshots/seed.txt
+brand/screenshots/seed-error.txt

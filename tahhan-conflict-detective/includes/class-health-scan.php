@@ -343,8 +343,18 @@ final class Health_Scan {
 			$info['parent'] = $theme->parent()->get( 'Name' );
 		}
 
-		// Essential theme files.
-		foreach ( array( 'functions.php', 'style.css', 'index.php' ) as $file ) {
+		// Files WordPress itself requires: style.css, plus index.php for a classic
+		// theme or templates/index.html for a block theme. functions.php is optional.
+		$is_block = function_exists( 'wp_is_block_theme' ) && wp_is_block_theme();
+		$required = array( 'style.css' );
+		if ( $is_block ) {
+			if ( ! file_exists( get_template_directory() . '/templates/index.html' ) && ! file_exists( get_template_directory() . '/block-templates/index.html' ) ) {
+				$required[] = 'templates/index.html';
+			}
+		} else {
+			$required[] = 'index.php';
+		}
+		foreach ( $required as $file ) {
 			if ( ! file_exists( get_template_directory() . '/' . $file ) ) {
 				$issues[] = array(
 					'type'    => 'missing-file',
@@ -384,7 +394,7 @@ final class Health_Scan {
 			'php'        => PHP_VERSION,
 			'wp_version' => $wp_version,
 			'memory'     => WP_MEMORY_LIMIT,
-			'max_exec'   => (int) ini_get( 'max_execution_time' ) . 's',
+			'max_exec'   => (int) ini_get( 'max_execution_time' ) > 0 ? (int) ini_get( 'max_execution_time' ) . 's' : __( 'No limit', 'tahhan-conflict-detective' ),
 			'debug_mode' => ( defined( 'WP_DEBUG' ) && WP_DEBUG ),
 		);
 

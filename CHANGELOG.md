@@ -11,6 +11,26 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ---
 
+## [2.9.1] — 2026-12-22
+
+Rebrand and polish: one mark across WordPress.org, the admin menu and the plugin itself, real screenshots of every main tab, and the small UI bugs those screenshots exposed.
+
+### Added
+- **New brand mark** — a magnifying glass over a grid of plugin tiles with exactly one tile lit amber. Source SVGs and a render script live in `brand/` (`brand/build.sh` writes the WordPress.org PNGs to `.wordpress-org/`). New plugin icon (centred, no stray dot) and banner (no version number, so it cannot go stale).
+- **Admin menu icon** is now the mark as a single-colour SVG (`Dashboard::MENU_ICON`); WordPress recolours it to the admin colour scheme. The page title shows the mark in colour instead of `dashicons-search`.
+- **New screenshots** taken from a real WordPress 7.2 site with fictional demo data (`brand/screenshots/run.sh`) — nine in total, now including Report and Agency.
+
+### Fixed
+- **Health Scan false positive on block themes:** `index.php` was required for every theme, so every block theme (e.g. the default Twenty Twenty-* themes) got a critical "missing file" issue. Block themes now need `templates/index.html`, classic themes `index.php`; `functions.php` (optional in WordPress) is no longer required.
+- Error Log times were shown as the raw UTC log timestamp; they now use the site timezone (`d-m-Y H:i:s`), like the rest of the plugin.
+- Contrast: `pcd-confidence--warning` text uses `--pcd-amber-ink` (was ~2:1), Wizard timeline times use `--pcd-text-2` (was 2.5:1).
+- Health Scan labels: `PHP`, `WordPress`, `Memory limit`, `Max execution time` (shows "No limit" instead of "0s") instead of `ucwords()` of the internal keys.
+- Agency site table: headers ran into each other ("Fatal (24h)Critical health") because it inherited the key/value table style.
+- Dashboard culprit banner started its second line with a dangling "—", and read "Updated · at".
+
+### Changed
+- `make-assets.py` is retired (it would overwrite the new assets with the old drawings); icon and banner come from `brand/build.sh`, screenshots from `brand/screenshots/run.sh`.
+
 ## [2.9.0] — 2026-12-02
 
 Phase 4.3 (printable report), WordPress 7.2 readiness, a test suite with CI — and two important Safe Mode fixes found by this release's reviews.

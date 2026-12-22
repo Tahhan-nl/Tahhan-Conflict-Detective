@@ -4,7 +4,7 @@
 
 **Target audience:** Website owners · Web designers · Freelancers · Hosting companies · WordPress agencies
 
-**Current stable version:** 2.9.0 — released 2026-12-02 · **Tested up to:** WordPress 7.2 (RC4) · **Requires:** WordPress 5.8+, PHP 7.4+  
+**Current stable version:** 2.9.1 — released 2026-12-22 · **Tested up to:** WordPress 7.2 · **Requires:** WordPress 5.8+, PHP 7.4+  
 **WordPress.org slug:** `tahhan-conflict-detective`  
 **GitHub:** https://github.com/Tahhan-nl/Tahhan-Conflict-Detective
 
@@ -233,8 +233,9 @@ New **Report** tab: a client-ready report for the last 7 / 30 / 90 days, saved a
 | 2.7.0 ✅ | 4.1 hub + endpoint, 4.2 local alerts, 4.4 API keys, SSRF/crypto hardening, multisite restrictions |
 | 2.8.0 ✅ | Hub alerts (critical/unreachable/recovery/key expiry), digest modes, unsubscribe link, webhooks, overview bar, per-recipient privacy fix; shared Safe_Http/Secret_Box helpers |
 | 2.9.0 ✅ | 4.3 printable report + white label; site search/filter + "last OK"; WordPress 7.2 readiness; test suite in the repo with CI on WordPress 5.8 → 7.2; Safe Mode rebuilt on a must-use loader (it never took effect on single sites); site-timezone dates; Cron "Run Now" with real arguments |
+| 2.9.1 ✅ | New brand (logo, icon, banner, SVG menu icon), nine real screenshots incl. Report and Agency; fixes: block-theme false positive in Health Scan, Error Log timezone, contrast, labels |
 | 2.10.0 | Phase 4 follow-ups: scheduled report email + period trend, site-list import/export, per-recipient severity, quiet hours, key reminder email on the monitored site |
-| 2.11.0 | Platform track: WordPress Secrets API, Abilities API, SVG admin icon (below) |
+| 2.11.0 | Platform track: WordPress Secrets API, Abilities API (below) |
 | 3.0.0 | Phase 5 (below); minimum WordPress raised to 6.5 |
 
 ---
@@ -247,7 +248,7 @@ New **Report** tab: a client-ready report for the last 7 / 30 / 90 days, saved a
 | **Continuous testing** | ✅ 2.9.0 | GitHub Actions: lint + unit tests on PHP 7.4–8.4; real-WordPress integration tests (WordPress Playground) on 5.8/PHP 7.4, 6.9/PHP 8.1, latest/PHP 8.3 and the next beta/PHP 8.4 on every push. |
 | **Secrets API** (WP 7.2) | 🔲 2.11.0 | Store remote API keys and the webhook URL with `wp_set_secret()` / `wp_get_secret()` when available, keep `Secret_Box` as fallback for WordPress < 7.2, migrate existing values once. Waiting for the API's documented signatures and the `WP_SECRETS_KEY` rollout. |
 | **Abilities API** | 🔲 2.11.0 | Register a read-only `tahhan-conflict-detective/site-status` ability so automation and AI tools can query status with the user's own capabilities (`required_capabilities`). |
-| **SVG admin icon** | 🔲 2.11.0 | Use a `core-admin/*` icon for the menu on 7.2+ (`wp_is_valid_icon_name()`), dashicon fallback below. |
+| **SVG admin icon** | ✅ 2.9.1 | Own brand mark as a single-colour SVG data URI — works on every supported WordPress version and is recoloured by the admin colour scheme, so no `core-admin/*` icon or fallback is needed. |
 | **Minimum WordPress 6.5** | 🔲 3.0.0 | Drops legacy branches (e.g. `Requires Plugins` fallback) once 5.8–6.4 usage is negligible. PHP minimum stays 7.4 as long as WordPress supports it. |
 
 **Quality gate for every release:** CI green (unit + integration matrix), visual check on the newest WordPress, two security + one development review pass on new code, docs (readme, changelogs, roadmap, SECURITY.md) updated in the same commit.

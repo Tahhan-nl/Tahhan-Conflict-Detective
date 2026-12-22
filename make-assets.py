@@ -7,6 +7,13 @@ Generate all WordPress.org plugin assets for Tahhan Conflict Detective:
 
 from PIL import Image, ImageDraw, ImageFont
 import os, math
+import sys
+
+# Retired in 2.9.1. The icon and banner are now drawn from brand/svg (run brand/build.sh),
+# and the screenshots are real captures of the plugin in WordPress. This script would
+# overwrite both with the old drawings, so it stops unless explicitly forced.
+if "--force-legacy" not in sys.argv:
+    sys.exit("make-assets.py is retired: use brand/build.sh for the icon and banner. Screenshots are real captures.")
 
 OUT   = "/Users/mustafa/plugin conflict detectir/.wordpress-org"
 FONTS = "/System/Library/Fonts/HelveticaNeue.ttc"

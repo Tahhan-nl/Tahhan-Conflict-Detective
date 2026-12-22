@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>Conflict Detective</title>
+  <circle cx="27" cy="27" r="17" fill="none" stroke="#0b162c" stroke-width="6"/>
+  <path d="M39.7 39.7 L55 55" stroke="#0b162c" stroke-width="7.5" stroke-linecap="round"/>
+  <rect x="18.5" y="18.5" width="7" height="7" rx="1.75" fill="#2271b1"/>
+  <rect x="28.5" y="18.5" width="7" height="7" rx="1.75" fill="#2271b1"/>
+  <rect x="18.5" y="28.5" width="7" height="7" rx="1.75" fill="#2271b1"/>
+  <rect x="28.5" y="28.5" width="7" height="7" rx="1.75" fill="#dba617"/>
+</svg>

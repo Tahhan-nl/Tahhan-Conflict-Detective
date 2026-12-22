@@ -4,7 +4,7 @@ Tags: conflict, debug, plugins, errors, health
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.9.0
+Stable tag: 2.9.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -162,15 +162,25 @@ Conflict Detective does not contact the plugin author, and it sends nothing anyw
 
 == Screenshots ==
 
-1. Dashboard — live system overview: active plugins, stat cards, recent changes and the likely conflict culprit widget.
-2. Conflict Scanner — detected conflicts ranked by confidence score with one-click "Mark Resolved".
-3. Safe Testing Mode — amber active banner shows disabled-plugin count; toggle any plugin on/off for your session only.
-4. Conflict Wizard — step-by-step diagnosis selects your symptom and produces a tailored action plan.
-5. Error Log Viewer — PHP errors parsed from debug.log and server error_log, attributed to the owning plugin with type filters.
-6. Change History — full audit trail of every plugin activation, deactivation, update, installation and deletion with timestamps.
-7. Health Scan — on-demand scan for duplicate functionality, outdated plugins, incompatibilities and server configuration issues.
+1. Dashboard — stat cards, the most likely culprit, system overview and active plugins at a glance.
+2. Conflict Scanner — suspects ranked by confidence: which change came right before the errors started.
+3. Safe Testing Mode — switch plugins off for your own session only; visitors keep seeing the full site.
+4. Conflict Wizard — pick a symptom and get the most likely suspects plus a step-by-step test plan.
+5. Error Log — PHP errors from debug.log and the server log, attributed to the plugin that caused them, with type filters.
+6. Change History — every plugin activation, deactivation, update, installation and deletion with versions and times.
+7. Health Scan — theme, plugin and server checks: missing files, incompatibilities, PHP and memory limits.
+8. Report — a printable, white-label health report for clients covering the last 7, 30 or 90 days.
+9. Agency — monitor client sites from one dashboard: status, conflicts, fatal errors and last check.
 
 == Changelog ==
+
+= 2.9.1 =
+* New look: a new logo, plugin icon and banner. The mark — a magnifying glass over a grid of plugins with one highlighted — now also appears as the admin menu icon (it follows your admin colour scheme) and next to the page title.
+* New screenshots, including the Report and Agency tabs.
+* Fix: Health Scan reported "index.php is missing from the active theme" for block themes, which do not need that file. It also no longer requires functions.php, which is optional for every theme.
+* Fix: Error Log times are now shown in your site's timezone, like everywhere else in the plugin.
+* Fix: readability — the 40–69% confidence badge and the times in the Wizard timeline had too little contrast.
+* Fix: Health Scan server labels ("PHP", "WordPress", "Memory limit", "Max execution time" — "No limit" instead of "0s"), spacing in the Agency site table, and the wording of the culprit banner on the Dashboard.
 
 = 2.9.0 =
 * New: Report tab — printable health report for the last 7/30/90 days with recommended actions, conflicts, errors, health scan, performance and plugin changes; white label (agency name, logo, accent colour, footer); "Print / Save as PDF".

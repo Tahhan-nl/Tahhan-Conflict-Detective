@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Conflict Detective mark: a lens over plugin tiles; one tile (the culprit) lights up.
+       Lens centre (27,27) r 17, ring 6; grid 2×2 tiles of 7 with gap 3; handle to (55,55). -->
+  <title>Conflict Detective</title>
+  <circle cx="27" cy="27" r="17" fill="none" stroke="#ffffff" stroke-width="6"/>
+  <path d="M39.7 39.7 L55 55" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round"/>
+  <rect x="18.5" y="18.5" width="7" height="7" rx="1.75" fill="#4894dc"/>
+  <rect x="28.5" y="18.5" width="7" height="7" rx="1.75" fill="#4894dc"/>
+  <rect x="18.5" y="28.5" width="7" height="7" rx="1.75" fill="#4894dc"/>
+  <rect x="28.5" y="28.5" width="7" height="7" rx="1.75" fill="#f2b632"/>
+</svg>

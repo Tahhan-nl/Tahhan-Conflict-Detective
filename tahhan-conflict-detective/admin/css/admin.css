@@ -740,7 +740,7 @@
 }
 
 .pcd-confidence--danger  { background: var(--pcd-red-light);   color: var(--pcd-red);   border: 1px solid var(--pcd-red-border); }
-.pcd-confidence--warning { background: var(--pcd-amber-light); color: var(--pcd-amber); border: 1px solid var(--pcd-amber-border); }
+.pcd-confidence--warning { background: var(--pcd-amber-light); color: var(--pcd-amber-ink); border: 1px solid var(--pcd-amber-border); }
 .pcd-confidence--ok      { background: var(--pcd-green-light); color: var(--pcd-green); border: 1px solid var(--pcd-green-border); }
 
 .pcd-confidence-bar-track {
@@ -927,7 +927,7 @@
 
 .pcd-timeline__event--error  .pcd-timeline__label { color: var(--pcd-red); font-weight: 600; }
 .pcd-timeline__event--change .pcd-timeline__label { color: var(--pcd-blue); font-weight: 600; }
-.pcd-timeline__time  { color: var(--pcd-text-3); white-space: nowrap; }
+.pcd-timeline__time  { color: var(--pcd-text-2); white-space: nowrap; }
 .pcd-timeline__label { color: var(--pcd-text); }
 
 .pcd-wizard__nav {
@@ -1516,7 +1516,11 @@ details[open] .tahcd-inactive-wrap .tahcd-standalone-grid { margin-top: 10px; }
 .tahcd-key-value { font-family: Menlo, Consolas, monospace; font-size: 12px; }
 
 .tahcd-table-scroll { overflow-x: auto; }
-.tahcd-agency-table td { vertical-align: top; }
+.tahcd-agency-table th,
+.tahcd-agency-table td { vertical-align: top; padding: 8px 14px 8px 0; }
+.tahcd-agency-table th { width: auto; white-space: nowrap; }
+.tahcd-agency-table th:last-child,
+.tahcd-agency-table td:last-child { padding-right: 0; white-space: nowrap; }
 .tahcd-site-url { font-size: 12px; color: var(--pcd-text-2); word-break: break-all; }
 .tahcd-site-error { display: inline-block; margin-top: 4px; font-size: 12px; color: var(--pcd-red); max-width: 260px; }
 .tahcd-actions { white-space: nowrap; }
@@ -1569,3 +1573,6 @@ details[open] .tahcd-inactive-wrap .tahcd-standalone-grid { margin-top: 10px; }
 
 .tahcd-hint { color: var(--pcd-text-2); font-size: 12px; margin: 6px 0; }
 .tahcd-hint:empty { display: none; }
+
+/* Brand mark in the page title (2.9.1) */
+.pcd-title__mark { flex: none; display: block; }

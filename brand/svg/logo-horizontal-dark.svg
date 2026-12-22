@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 160" width="760" height="160">
+  <title>Conflict Detective by Tahhan</title>
+  <rect width="760" height="160" fill="#0b162c"/>
+  <g transform="translate(20 20) scale(2)">
+    <circle cx="27" cy="27" r="17" fill="none" stroke="#ffffff" stroke-width="6"/>
+    <path d="M39.7 39.7 L55 55" stroke="#ffffff" stroke-width="7.5" stroke-linecap="round"/>
+    <rect x="18.5" y="18.5" width="7" height="7" rx="1.75" fill="#4894dc"/>
+    <rect x="28.5" y="18.5" width="7" height="7" rx="1.75" fill="#4894dc"/>
+    <rect x="18.5" y="28.5" width="7" height="7" rx="1.75" fill="#4894dc"/>
+    <rect x="28.5" y="28.5" width="7" height="7" rx="1.75" fill="#f2b632"/>
+  </g>
+  <g font-family="'Avenir Next','Helvetica Neue',Arial,sans-serif">
+    <text x="164" y="88" font-size="56" font-weight="700" letter-spacing="-0.3" fill="#ffffff">Conflict Detective</text>
+    <text x="167" y="122" font-size="18" font-weight="600" letter-spacing="3.2" fill="#8fa6c8">BY TAHHAN</text>
+  </g>
+</svg>
